@@ -1,0 +1,21 @@
+# Free scheduler heartbeat. Vercel Hobby crons run at most daily, so this workflow calls the
+# idempotent /api/jobs/tick endpoint every 5 minutes to send reminders, close response windows,
+# retry failed emails and send completed summaries.
+# Repository secrets required: APP_BASE_URL, CRON_SECRET.
+name: scheduler-tick
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch: {}
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Call /api/jobs/tick
+        env:
+          APP_BASE_URL: ${{ secrets.APP_BASE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$APP_BASE_URL" ] || [ -z "$CRON_SECRET" ]; then echo "Secrets not configured; skipping."; exit 0; fi
+          curl -fsS --max-time 60 -H "Authorization: Bearer $CRON_SECRET" "$APP_BASE_URL/api/jobs/tick"

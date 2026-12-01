@@ -9,7 +9,7 @@ export default async function NewCampaign() {
   await connection();
   return (
     <div className="space-y-6">
-      <PageHeader title="New campaign" subtitle="Upload the creator roster. The whole workbook is validated before anything is sent." />
+      <PageHeader index="02 · New campaign" title="New campaign" subtitle="Upload the creator roster. The whole workbook is validated before anything is sent." />
       <UploadForm
         resendConfigured={resendConfigured()}
         demoEnabled={config.demoMode()}

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { api, type ApiError } from "./api-client";
+import { CornerFrame } from "./ui";
 
 interface Issue {
   code: string;
@@ -107,10 +108,10 @@ export function UploadForm({ resendConfigured, demoEnabled, defaults }: { resend
           onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
           onDragLeave={() => setDrag(false)}
           onDrop={(e) => { e.preventDefault(); setDrag(false); pick(e.dataTransfer.files?.[0]); }}
-          className={`card flex cursor-pointer flex-col items-center justify-center border-2 border-dashed px-6 py-12 text-center transition-colors ${drag ? "border-leaf bg-leaf-soft" : "border-line hover:border-[#c9cbc2]"}`}
+          className={`flex cursor-pointer flex-col items-center justify-center border border-dashed bg-paper px-6 py-14 text-center transition-colors ${drag ? "border-forest bg-white" : "border-grid/40 hover:border-forest"}`}
         >
           <input ref={input} type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
-          <div className="grid h-11 w-11 place-items-center rounded-full bg-leaf-soft text-leaf" aria-hidden>
+          <div className="grid h-11 w-11 place-items-center border border-forest/30 text-forest" aria-hidden>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3" /></svg>
           </div>
           {file ? (
@@ -120,23 +121,23 @@ export function UploadForm({ resendConfigured, demoEnabled, defaults }: { resend
             </>
           ) : (
             <>
-              <p className="mt-3 text-sm font-semibold">Drop the roster workbook here, or click to browse</p>
-              <p className="text-xs text-muted">.xlsx with a Creators sheet and an Invitations sheet · max 5 MB</p>
+              <p className="display mt-4 text-lg font-semibold text-forest">Drop the roster workbook here, or click to browse</p>
+              <p className="mt-1 font-mono text-[10px] uppercase tracking-wide text-muted">.xlsx · Creators + Invitations sheets · max 5 MB</p>
             </>
           )}
         </div>
 
-        <div className="card space-y-3 p-4">
+        <CornerFrame className="space-y-4 p-6">
           <div className="label">Delivery mode</div>
           <div className="grid gap-2 sm:grid-cols-2">
-            <label className={`flex cursor-pointer gap-3 rounded-lg border p-3 ${mode === "demo" ? "border-leaf bg-leaf-soft/40" : "border-line"} ${!demoEnabled ? "opacity-50" : ""}`}>
+            <label className={`flex cursor-pointer gap-3 rounded-lg border p-3 ${mode === "demo" ? "border-forest bg-white" : "border-line"} ${!demoEnabled ? "opacity-50" : ""}`}>
               <input type="radio" name="mode" checked={mode === "demo"} disabled={!demoEnabled} onChange={() => setMode("demo")} className="mt-1 accent-[var(--leaf)]" />
               <span>
                 <span className="block text-sm font-semibold">Demo</span>
                 <span className="block text-xs text-muted">Same validation, AI and rules. Emails are simulated (shown, never delivered); you play the creators.</span>
               </span>
             </label>
-            <label className={`flex cursor-pointer gap-3 rounded-lg border p-3 ${mode === "live" ? "border-leaf bg-leaf-soft/40" : "border-line"} ${!resendConfigured ? "opacity-50" : ""}`}>
+            <label className={`flex cursor-pointer gap-3 rounded-lg border p-3 ${mode === "live" ? "border-forest bg-white" : "border-line"} ${!resendConfigured ? "opacity-50" : ""}`}>
               <input type="radio" name="mode" checked={mode === "live"} disabled={!resendConfigured} onChange={() => setMode("live")} className="mt-1 accent-[var(--leaf)]" />
               <span>
                 <span className="block text-sm font-semibold">Live</span>
@@ -147,8 +148,8 @@ export function UploadForm({ resendConfigured, demoEnabled, defaults }: { resend
           <button className="btn btn-primary w-full sm:w-auto" disabled={!file || phase !== "idle"} onClick={validate}>
             {phase === "validating" ? "Validating…" : "Validate workbook"}
           </button>
-          <p className="text-xs text-muted">Validation checks the whole file first. If anything is wrong, nothing is stored and no creator is emailed.</p>
-        </div>
+          <p className="font-mono text-[10px] uppercase tracking-wide text-muted">Validation checks the whole file first. If anything is wrong, nothing is stored and no creator is emailed.</p>
+        </CornerFrame>
 
         {apiError && errors.length === 0 ? (
           <div className="rounded-lg border border-red/30 bg-red-soft px-4 py-3 text-sm text-red" role="alert">
@@ -219,7 +220,7 @@ export function UploadForm({ resendConfigured, demoEnabled, defaults }: { resend
       </div>
 
       <aside className="card h-fit space-y-3 p-4 text-sm">
-        <h2 className="font-semibold">Expected workbook</h2>
+        <h2 className="label accent-forest">Expected workbook</h2>
         <div>
           <div className="label">Sheet “Creators”</div>
           <p className="mt-1 font-mono text-xs text-muted">creator_id · name · email · niche · standard_fee · max_fee</p>

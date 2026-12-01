@@ -33,17 +33,17 @@ export default async function Docs() {
   const s = configStatus();
   return (
     <div className="space-y-6">
-      <PageHeader title="How it works" subtitle="AI reads what creators mean. Deterministic code decides every fee and every state change." />
+      <PageHeader index="03 · How it works" title="How it works" subtitle="AI reads what creators mean. Deterministic code decides every fee and every state change." />
 
-      <section className="grid gap-3 md:grid-cols-4">
+      <section className="bento md:grid-cols-4">
         {[
           ["1 · Upload & validate", "The whole workbook is checked first — sheets, columns, IDs, emails, fees, dates. One problem anywhere means nothing is sent."],
           ["2 · Outreach", "One email per invitation at the standard fee, subject “[INV-001] …”, threaded with Message-ID headers."],
           ["3 · Read & negotiate", "Gemini Flash extracts intent, fees and conditions as validated JSON. Rules apply the brief’s limits; AI cannot exceed max or confirm on its own."],
           ["4 · Account for everyone", "Reminders, escalations and no-response run from database deadlines. When all are resolved, one “Creator outreach summary” goes to the manager."],
         ].map(([t, d]) => (
-          <div key={t} className="card p-4">
-            <div className="text-sm font-semibold">{t}</div>
+          <div key={t} className="p-6">
+            <div className="label accent-forest">{t}</div>
             <p className="mt-1 text-sm text-muted">{d}</p>
           </div>
         ))}

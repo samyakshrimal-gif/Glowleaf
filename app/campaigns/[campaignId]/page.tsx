@@ -43,6 +43,7 @@ export default async function CampaignPage({ params }: PageProps<"/campaigns/[ca
     <div className="space-y-6">
       <div className="text-sm"><Link href="/" className="text-muted hover:text-ink">← Dashboard</Link></div>
       <PageHeader
+        index="Campaign"
         title={campaign.name}
         subtitle={
           <span className="flex flex-wrap items-center gap-2">
@@ -68,15 +69,15 @@ export default async function CampaignPage({ params }: PageProps<"/campaigns/[ca
       ) : null}
       {campaign.warnings.length ? <Notice tone="warn" title="Upload warnings">{campaign.warnings.map((w, i) => <div key={i}>{w}</div>)}</Notice> : null}
 
-      <section className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
+      <section className="bento grid-cols-2 md:grid-cols-4 xl:grid-cols-8">
         <Stat label="Creators" value={stats.creators} />
         <Stat label="Invitations" value={stats.invitations} />
-        <Stat label="Confirmed" value={stats.confirmed} tone="leaf" />
+        <Stat label="Confirmed" value={stats.confirmed} accent="mint" />
         <Stat label="Declined" value={stats.declined} />
         <Stat label="No response" value={stats.noResponse} />
-        <Stat label="Escalated" value={stats.escalated} tone="red" />
+        <Stat label="Escalated" value={stats.escalated} accent="coral" />
         <Stat label="Emails sent" value={stats.emailsSent} hint={campaign.mode === "demo" ? "simulated" : "via Resend"} />
-        <Stat label="Confirmed value" value={formatINR(stats.confirmedValue)} tone="leaf" />
+        <Stat label="Confirmed value" value={formatINR(stats.confirmedValue)} accent="gold" />
       </section>
 
       <section className="card p-4">
@@ -146,7 +147,7 @@ export default async function CampaignPage({ params }: PageProps<"/campaigns/[ca
               ))}
             </div>
             {campaign.status === "COMPLETED" ? (
-              <pre className="mt-3 overflow-x-auto rounded-lg bg-[#1b1f1d] p-4 font-mono text-sm leading-6 text-[#e8f2ec]">{summaryLines(invitations).join("\n")}</pre>
+              <pre className="mt-3 overflow-x-auto bg-forest p-5 font-mono text-sm leading-7 text-mint">{summaryLines(invitations).join("\n")}</pre>
             ) : (
               <p className="mt-2 text-sm text-muted">Sent once, automatically, when every invitation is confirmed, declined, escalated or marked no response. {stats.inProgress} still in progress.</p>
             )}

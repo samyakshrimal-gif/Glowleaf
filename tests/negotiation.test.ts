@@ -238,3 +238,13 @@ describe("negotiation rules (deterministic reader, AI unavailable)", () => {
     expect(i.offered_fee).toBe(14000);
   });
 });
+
+describe("model echoes the current offer", () => {
+  it("a clear yes with the offer echoed in requested_fee confirms (no false hallucination penalty)", async () => {
+    const env = makeEnv();
+    const c = await startedCampaign(env);
+    env.ai.next = ai({ intent: "ACCEPT", acceptance_status: "ACCEPTED", requested_fee: 10000, explicitly_accepted_fee: 10000, confidence: 0.95 });
+    await reply(env, c.id, "INV-001", "Sure thing, count me in at the fee you mentioned.");
+    expect(await inv(env, c.id, "INV-001")).toMatchObject({ state: "CONFIRMED", agreed_fee: 10000 });
+  });
+});

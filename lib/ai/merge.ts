@@ -20,12 +20,14 @@ export function mergeClassification(reply: string, subject: string, currentOffer
   const grounded = new Set(extractAmounts(stripped).map((x) => x.value));
   const ground = (fee: number | null) => (fee !== null && grounded.has(fee) ? fee : null);
 
-  let requested = ground(a.requested_fee);
+  // Models sometimes echo the fee already on the table into requested_fee; that is not a new ask.
+  const askedFee = a.requested_fee !== null && a.requested_fee === currentOffer && !grounded.has(a.requested_fee) ? null : a.requested_fee;
+  let requested = ground(askedFee);
   let accepted = a.explicitly_accepted_fee;
   // A bare "yes" may be returned with the offer amount even though the number is not in the text.
   if (accepted !== null && !grounded.has(accepted) && accepted !== currentOffer) accepted = null;
   let confidence = a.confidence;
-  if (a.requested_fee !== null && requested === null) {
+  if (askedFee !== null && requested === null) {
     confidence = Math.min(confidence, 0.5);
     requested = h.requested_fee; // fall back to the deterministic amount, if any
   }

@@ -158,6 +158,10 @@ alter table gl_negotiation_events enable row level security;
 alter table gl_escalations enable row level security;
 alter table gl_email_suppressions enable row level security;
 
+-- Server access only: the service role may use these tables through the Data API; anon/authenticated may not.
+revoke all on gl_campaigns, gl_invitations, gl_email_messages, gl_inbound_emails, gl_negotiation_events, gl_escalations, gl_email_suppressions from anon, authenticated;
+grant select, insert, update, delete on gl_campaigns, gl_invitations, gl_email_messages, gl_inbound_emails, gl_negotiation_events, gl_escalations, gl_email_suppressions to service_role;
+
 -- Atomically create a campaign and all its invitations (all-or-nothing).
 create or replace function gl_create_campaign(p_campaign jsonb, p_invitations jsonb)
 returns uuid language plpgsql security definer set search_path = public as $$

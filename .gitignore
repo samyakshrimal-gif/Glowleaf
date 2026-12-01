@@ -48,3 +48,6 @@ supabase/.branches
 
 # local agent config
 .claude/
+
+# local test data with real email addresses (never commit)
+samples-private/

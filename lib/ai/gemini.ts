@@ -88,7 +88,6 @@ export async function classifyWithGemini(input: {
 }): Promise<GeminiResult> {
   const ai = getClient();
   if (!ai) return { ok: false, error: "GEMINI_API_KEY is not configured" };
-  const model = config.geminiModel();
   const prompt = `Campaign: ${input.campaign}
 Deliverables: ${input.deliverables}
 Fee currently offered by the brand: ${input.currentOffer === null ? "none" : `INR ${input.currentOffer}`}
@@ -98,7 +97,23 @@ Email subject: ${input.subject.slice(0, 300)}
 ${input.reply.slice(0, 6000)}
 </creator_reply>`;
 
-  for (let attempt = 0; attempt < 3; attempt++) {
+  // Primary model first; if it is busy, rate-limited or slow, try the lighter fallback model once.
+  const primary = await callModel(ai, config.geminiModel(), prompt, TIMEOUT_MS);
+  if (primary.ok || !primary.retryable) return strip(primary);
+  const fallbackModel = config.geminiFallbackModel();
+  if (!fallbackModel || fallbackModel === config.geminiModel()) return strip(primary);
+  const fallback = await callModel(ai, fallbackModel, prompt, 12000);
+  return fallback.ok ? strip(fallback) : { ok: false, error: `${primary.error}; fallback ${fallback.error}` };
+}
+
+type CallResult = { ok: true; data: AiReply; model: string } | { ok: false; error: string; retryable: boolean };
+
+function strip(r: CallResult): GeminiResult {
+  return r.ok ? r : { ok: false, error: r.error };
+}
+
+async function callModel(ai: GoogleGenAI, model: string, prompt: string, timeoutMs: number): Promise<CallResult> {
+  for (let attempt = 0; attempt < 2; attempt++) {
     try {
       const res = await withTimeout(ai.models.generateContent({
         model,
@@ -110,18 +125,17 @@ ${input.reply.slice(0, 6000)}
           responseJsonSchema: jsonSchema,
           // Extraction needs little reasoning; low thinking keeps latency well inside the function limit.
           ...(lowThinking ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } } : {}),
-          abortSignal: AbortSignal.timeout(TIMEOUT_MS),
+          abortSignal: AbortSignal.timeout(timeoutMs),
         },
-      }), TIMEOUT_MS + 1000);
-      const raw = res.text ?? "";
+      }), timeoutMs + 1000);
       let json: unknown;
       try {
-        json = JSON.parse(raw);
+        json = JSON.parse(res.text ?? "");
       } catch {
-        return { ok: false, error: "Gemini returned malformed JSON" };
+        return { ok: false, error: `${model}: malformed JSON`, retryable: false };
       }
       const parsed = AiReplySchema.safeParse(json);
-      if (!parsed.success) return { ok: false, error: "Gemini output failed schema validation" };
+      if (!parsed.success) return { ok: false, error: `${model}: output failed schema validation`, retryable: false };
       return { ok: true, data: parsed.data, model };
     } catch (err) {
       const status = err instanceof ApiError ? err.status : null;
@@ -129,15 +143,11 @@ ${input.reply.slice(0, 6000)}
         lowThinking = false; // model does not support thinking levels; retry without
         continue;
       }
-      if ((err as Error)?.name === "TimeoutError" || (err as Error)?.name === "AbortError") {
-        return { ok: false, error: "Gemini timed out" };
-      }
-      if (attempt === 0 && (status === 429 || status === 503 || status === 500)) {
-        await new Promise((r) => setTimeout(r, 1500));
-        continue;
-      }
-      return { ok: false, error: status ? `Gemini API error ${status}` : `Gemini request failed (${(err as Error)?.name ?? "error"})` };
+      const name = (err as Error)?.name;
+      if (name === "TimeoutError" || name === "AbortError") return { ok: false, error: `${model} timed out`, retryable: true };
+      const retryable = status === 429 || status === 500 || status === 503 || status === null;
+      return { ok: false, error: status ? `${model} API error ${status}` : `${model} request failed (${name ?? "error"})`, retryable };
     }
   }
-  return { ok: false, error: "Gemini unavailable" };
+  return { ok: false, error: `${model} unavailable`, retryable: true };
 }

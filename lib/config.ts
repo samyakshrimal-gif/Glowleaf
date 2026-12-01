@@ -37,6 +37,11 @@ export const config = {
   geminiApiKey: () => read("GEMINI_API_KEY"),
   /** Google's alias for the current Flash model; pin a specific ID for reproducibility. */
   geminiModel: () => read("GEMINI_MODEL") ?? "gemini-flash-latest",
+  /** Lighter model tried once when the primary is busy (429/503) or slow. Set to "none" to disable. */
+  geminiFallbackModel: () => {
+    const v = read("GEMINI_FALLBACK_MODEL") ?? "gemini-flash-lite-latest";
+    return v.toLowerCase() === "none" ? undefined : v;
+  },
   aiConfidenceThreshold: () => num("AI_CONFIDENCE_THRESHOLD", 0.6, 0, 1),
 
   resendApiKey: () => read("RESEND_API_KEY"),

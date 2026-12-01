@@ -9,6 +9,16 @@ INV-003 | NO_RESPONSE | -
 INV-004 | ESCALATED | -
 ```
 
+**Live app:** https://glowleaf-creator-agent.vercel.app — open it, go to **New campaign**, upload the template (or `public/samples/Glowleaf_Demo_5_Creators.xlsx`), start in **Demo** mode and play the creators with **Simulate a creator reply**.
+
+| Component | Status |
+|---|---|
+| Vercel deployment (region bom1) | Deployed, verified end to end (upload → negotiation → escalation → no-response → summary) |
+| Supabase Postgres (`gl_` tables, RLS) | Deployed, migration applied, functions smoke-tested |
+| Gemini Flash (+ Flash-Lite fallback) | Configured; rules-only reader takes over if both are unavailable |
+| Scheduler | Daily Vercel cron + on-demand when a running campaign is opened; 5-minute GitHub Action once repo secrets are set |
+| Resend live email | Not configured (needs a verified sending domain) — demo mode simulates email |
+
 - **Stack:** Next.js 16 (App Router, TypeScript) · Tailwind CSS 4 · Supabase Postgres · Google Gemini Flash · Resend · ExcelJS · Zod · Vitest · Vercel
 - **No login wall.** Demo mode is open to evaluators; starting a *live* campaign can be gated with `ADMIN_TOKEN`.
 

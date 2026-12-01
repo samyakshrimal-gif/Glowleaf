@@ -3,6 +3,7 @@ import { ok } from "@/lib/http";
 import { getRepo } from "@/lib/store";
 
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 /** GET — which integrations are configured (no secrets) and whether the database is reachable. */
 export async function GET() {

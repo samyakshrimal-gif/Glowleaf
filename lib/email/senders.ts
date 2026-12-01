@@ -1,6 +1,8 @@
 import { Resend } from "resend";
 import { config, resendConfigured } from "../config";
 import type { EmailMessage } from "../types";
+import type { Repo } from "../store/types";
+import { GmailError, sendViaGmail } from "../google/gmail";
 
 export type SendResult = { ok: true; providerId: string } | { ok: false; error: string; retryable: boolean };
 
@@ -47,3 +49,18 @@ export const resendSender: EmailSender = {
     }
   },
 };
+
+/** Real delivery from the connected Gmail account. Success only when Gmail returns a message id. */
+export function gmailSender(repo: Repo): EmailSender {
+  return {
+    async send(email) {
+      try {
+        const r = await sendViaGmail(repo, email);
+        return { ok: true, providerId: `gmail:${r.id}` };
+      } catch (err) {
+        if (err instanceof GmailError) return { ok: false, error: err.message, retryable: err.retryable };
+        return { ok: false, error: `Gmail send failed (${(err as Error)?.name ?? "error"})`, retryable: true };
+      }
+    },
+  };
+}

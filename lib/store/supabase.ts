@@ -1,6 +1,6 @@
 import "server-only";
 import { createClient, type PostgrestError, type SupabaseClient } from "@supabase/supabase-js";
-import type { Campaign, EmailMessage, Escalation, InboundEmail, Invitation, NegotiationEvent, NewEmail } from "../types";
+import type { Campaign, EmailMessage, Escalation, GmailAccount, InboundEmail, Invitation, NegotiationEvent, NewEmail } from "../types";
 import type { NewCampaignInput, NewInbound, Repo, Transition } from "./types";
 import { StoreError } from "./types";
 
@@ -231,5 +231,30 @@ export class SupabaseRepo implements Repo {
     const { data, error } = await this.db.from("gl_email_suppressions").select("email").eq("email", email.toLowerCase()).maybeSingle();
     if (error) fail(error, "check the suppression list");
     return Boolean(data);
+  }
+
+  async hasInbound(dedupeKey: string) {
+    const { data, error } = await this.db.from("gl_inbound_emails").select("id").eq("dedupe_key", dedupeKey).limit(1);
+    if (error) fail(error, "check inbound email");
+    return (data ?? []).length > 0;
+  }
+
+  async getGmailAccount() {
+    const { data, error } = await this.db.from("gl_gmail_account").select("*").eq("id", "default").maybeSingle();
+    if (error) fail(error, "load the Gmail connection");
+    if (!data) return null;
+    const { id: _id, ...rest } = data as GmailAccount & { id: string };
+    void _id;
+    return rest as GmailAccount;
+  }
+
+  async saveGmailAccount(account: GmailAccount) {
+    const { error } = await this.db.from("gl_gmail_account").upsert({ id: "default", ...account }, { onConflict: "id" });
+    if (error) fail(error, "save the Gmail connection");
+  }
+
+  async updateGmailAccount(patch: Partial<GmailAccount>) {
+    const { error } = await this.db.from("gl_gmail_account").update(patch).eq("id", "default");
+    if (error) fail(error, "update the Gmail connection");
   }
 }

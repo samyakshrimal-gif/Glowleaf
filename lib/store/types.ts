@@ -4,6 +4,7 @@ import type {
   CreatorRow,
   EmailMessage,
   Escalation,
+  GmailAccount,
   InboundEmail,
   Invitation,
   InvitationPatch,
@@ -98,6 +99,12 @@ export interface Repo {
   listEvents(q: { campaignId?: string; invitationId?: string }): Promise<NegotiationEvent[]>;
   listEscalations(q: { campaignId?: string; invitationId?: string }): Promise<Escalation[]>;
   isSuppressed(email: string): Promise<boolean>;
+
+  /** True when an inbound email with this dedupe key was already recorded. */
+  hasInbound(dedupeKey: string): Promise<boolean>;
+  getGmailAccount(): Promise<GmailAccount | null>;
+  saveGmailAccount(account: GmailAccount): Promise<void>;
+  updateGmailAccount(patch: Partial<GmailAccount>): Promise<void>;
 }
 
 export class StoreError extends Error {

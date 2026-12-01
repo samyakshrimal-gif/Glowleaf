@@ -17,7 +17,7 @@ INV-004 | ESCALATED | -
 | Supabase Postgres (`gl_` tables, RLS) | Deployed, migration applied, functions smoke-tested |
 | Gemini Flash (+ Flash-Lite fallback) | Configured; rules-only reader takes over if both are unavailable |
 | Scheduler | Daily Vercel cron + on-demand when a running campaign is opened; 5-minute GitHub Action once repo secrets are set |
-| Resend live email | Not configured (needs a verified sending domain) — demo mode simulates email |
+| Live email (Gmail via Google sign-in) | Code deployed; activates once `GOOGLE_*` keys are set and Gmail is connected on **New campaign** |
 
 - **Stack:** Next.js 16 (App Router, TypeScript) · Tailwind CSS 4 · Supabase Postgres · Google Gemini Flash · Resend · ExcelJS · Zod · Vitest · Vercel
 - **No login wall.** Demo mode is open to evaluators; starting a *live* campaign can be gated with `ADMIN_TOKEN`.
@@ -107,7 +107,8 @@ The suite covers all 16 workbook-validation cases, all 17 negotiation cases, the
 1. **Supabase** — open the project's SQL editor and run `supabase/migrations/20261201000000_glowleaf_init.sql` (tables are prefixed `gl_`, RLS on, server-only access).
 2. **Vercel** — import the GitHub repo, set the environment variables from `.env.example` (at minimum `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `GEMINI_API_KEY`, `CRON_SECRET`, `APP_BASE_URL`), deploy. `vercel.json` adds a daily safety-net cron.
 3. **Scheduler** — in GitHub → Settings → Secrets → Actions add `APP_BASE_URL` and `CRON_SECRET`. `.github/workflows/scheduler.yml` then calls `/api/jobs/tick` every 5 minutes (GitHub may delay scheduled runs by a few minutes). Opening a running campaign in the dashboard also runs due work.
-4. **Live email (optional)** — verify a sending domain in Resend, set `RESEND_API_KEY` and `EMAIL_FROM`. For replies, enable Resend inbound on a receiving domain, set `EMAIL_REPLY_TO` to that address, add a webhook for `email.received` → `https://<app>/api/webhooks/email/inbound`, and put its signing secret in `INBOUND_EMAIL_WEBHOOK_SECRET`.
+4. **Live email via Gmail (recommended)** — in Google Cloud: create a project, enable the **Gmail API**, configure the OAuth consent screen (External, *Testing*, add your Gmail as a test user), add scopes `gmail.send` and `gmail.readonly`, and create a **Web application** OAuth client with redirect URI `https://<app>/api/auth/google/callback`. Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `GOOGLE_ALLOWED_EMAIL` in Vercel, redeploy, then click **Connect Gmail** on *New campaign*. Live campaigns then send from that Gmail (threaded, `[INV-…]` subjects) and replies from invited creators are read from the inbox every scheduler tick. Only messages from creators in live campaigns are fetched and stored. Only the browser that signed in as `GOOGLE_ALLOWED_EMAIL` can upload or start live campaigns. Free Gmail allows roughly 500 sends a day.
+5. **Live email via Resend (alternative)** — used only when Google sign-in isn't configured: verify a sending domain in Resend, set `RESEND_API_KEY` and `EMAIL_FROM`. For replies, enable Resend inbound on a receiving domain, set `EMAIL_REPLY_TO` to that address, add a webhook for `email.received` → `https://<app>/api/webhooks/email/inbound`, and put its signing secret in `INBOUND_EMAIL_WEBHOOK_SECRET`.
 
 ## Decisions & assumptions
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { api, type ApiError } from "./api-client";
 import { CornerFrame } from "./ui";
 
@@ -24,7 +24,7 @@ interface UploadData {
   campaign: { id: string; name: string; mode: "demo" | "live"; reminder_delay_minutes: number; final_window_minutes: number } | null;
 }
 
-export function UploadForm({ resendConfigured, demoEnabled, defaults }: { resendConfigured: boolean; demoEnabled: boolean; defaults: { reminder: number; final: number } }) {
+export function UploadForm({ live, demoEnabled, defaults, aside }: { live: { available: boolean; note: string }; demoEnabled: boolean; defaults: { reminder: number; final: number }; aside?: ReactNode }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -137,11 +137,11 @@ export function UploadForm({ resendConfigured, demoEnabled, defaults }: { resend
                 <span className="block text-xs text-muted">Same validation, AI and rules. Emails are simulated (shown, never delivered); you play the creators.</span>
               </span>
             </label>
-            <label className={`flex cursor-pointer gap-3 rounded-lg border p-3 ${mode === "live" ? "border-forest bg-white" : "border-line"} ${!resendConfigured ? "opacity-50" : ""}`}>
-              <input type="radio" name="mode" checked={mode === "live"} disabled={!resendConfigured} onChange={() => setMode("live")} className="mt-1 accent-[var(--leaf)]" />
+            <label className={`flex cursor-pointer gap-3 rounded-lg border p-3 ${mode === "live" ? "border-forest bg-white" : "border-line"} ${!live.available ? "opacity-50" : ""}`}>
+              <input type="radio" name="mode" checked={mode === "live"} disabled={!live.available} onChange={() => setMode("live")} className="mt-1 accent-[var(--leaf)]" />
               <span>
                 <span className="block text-sm font-semibold">Live</span>
-                <span className="block text-xs text-muted">{resendConfigured ? "Real emails via Resend; replies arrive through the inbound webhook." : "Unavailable: Resend is not configured on this deployment."}</span>
+                <span className="block text-xs text-muted">{live.note}</span>
               </span>
             </label>
           </div>
@@ -219,6 +219,8 @@ export function UploadForm({ resendConfigured, demoEnabled, defaults }: { resend
         ) : null}
       </div>
 
+      <div className="h-fit space-y-4">
+      {aside}
       <aside className="card h-fit space-y-3 p-4 text-sm">
         <h2 className="label accent-forest">Expected workbook</h2>
         <div>
@@ -236,6 +238,7 @@ export function UploadForm({ resendConfigured, demoEnabled, defaults }: { resend
           <li>Fees in rupees; max_fee must be ≥ standard_fee.</li>
         </ul>
       </aside>
+      </div>
     </div>
   );
 }

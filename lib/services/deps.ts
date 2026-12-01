@@ -14,7 +14,8 @@ export interface Deps {
     confidenceThreshold: number;
     maxRounds: number;
     messageIdDomain: string;
-    resendConfigured: boolean;
+    /** Live email channel: Gmail when Google sign-in is configured, else Resend, else none. */
+    liveTransport: "gmail" | "resend" | null;
     demoMode: boolean;
   };
 }

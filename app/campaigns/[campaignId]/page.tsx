@@ -7,6 +7,7 @@ import { EmailStatusBadge, ModeBadge, Notice, PageHeader, Progress, StateBadge, 
 import { config } from "@/lib/config";
 import { formatINR, formatTimestamp } from "@/lib/format";
 import { defaultDeps } from "@/lib/services/default-deps";
+import { pollGmailReplies } from "@/lib/services/gmail-inbound";
 import { campaignDetail, runDueWork, ServiceError, summaryLines } from "@/lib/services/workflow";
 import { isTerminal } from "@/lib/types";
 
@@ -22,6 +23,7 @@ export default async function CampaignPage({ params }: PageProps<"/campaigns/[ca
     detail = await campaignDetail(deps, campaignId);
     if (detail.campaign.status === "RUNNING") {
       try {
+        if (detail.campaign.mode === "live") await pollGmailReplies(deps);
         await runDueWork(deps, campaignId);
       } catch (err) {
         schedulerError = (err as Error).message;

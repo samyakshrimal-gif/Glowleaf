@@ -44,6 +44,12 @@ export const config = {
   },
   aiConfidenceThreshold: () => num("AI_CONFIDENCE_THRESHOLD", 0.6, 0, 1),
 
+  /** Google OAuth client for "Connect Gmail" (live email sent from and read from the manager's Gmail). */
+  googleClientId: () => read("GOOGLE_CLIENT_ID"),
+  googleClientSecret: () => read("GOOGLE_CLIENT_SECRET"),
+  /** Only this Google account may connect. Required: there is no login wall, so this is the gate. */
+  googleAllowedEmail: () => read("GOOGLE_ALLOWED_EMAIL")?.toLowerCase(),
+
   resendApiKey: () => read("RESEND_API_KEY"),
   emailFrom: () => read("EMAIL_FROM"),
   emailReplyTo: () => read("EMAIL_REPLY_TO"),
@@ -74,6 +80,7 @@ export function configStatus() {
     gemini: Boolean(config.geminiApiKey()),
     geminiModel: config.geminiModel(),
     resend: resendConfigured(),
+    google: Boolean(config.googleClientId() && config.googleClientSecret() && config.googleAllowedEmail()),
     inboundWebhook: Boolean(config.inboundWebhookSecret()),
     demoMode: config.demoMode(),
     reminderDelayMinutes: config.reminderDelayMinutes(),

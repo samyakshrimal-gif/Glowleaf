@@ -1,5 +1,5 @@
-import { config } from "@/lib/config";
-import { fail, handleError, ok, rateLimit, safeEqual } from "@/lib/http";
+import { isOwnerRequest } from "@/lib/google/owner";
+import { fail, handleError, ok, rateLimit } from "@/lib/http";
 import { defaultDeps } from "@/lib/services/default-deps";
 import { startCampaign } from "@/lib/services/workflow";
 
@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 /**
  * POST — start a VALIDATED campaign: individual outreach to every creator.
  * Optional JSON body (demo campaigns only): { reminderDelayMinutes, finalWindowMinutes }.
- * Live campaigns require header `x-admin-token` when ADMIN_TOKEN is set.
+ * Live campaigns require the owner cookie from “Connect Gmail” (or header `x-admin-token` = ADMIN_TOKEN).
  */
 export async function POST(req: Request, ctx: RouteContext<"/api/campaigns/[campaignId]/start">) {
   const limited = rateLimit(req, "start", 30);
@@ -27,9 +27,8 @@ export async function POST(req: Request, ctx: RouteContext<"/api/campaigns/[camp
     const deps = defaultDeps();
     const campaign = await deps.repo.getCampaign(campaignId);
     if (!campaign) return fail(404, "NOT_FOUND", "Campaign not found.");
-    const adminToken = config.adminToken();
-    if (campaign.mode === "live" && adminToken && !safeEqual(req.headers.get("x-admin-token") ?? "", adminToken)) {
-      return fail(401, "ADMIN_TOKEN_REQUIRED", "Starting a live campaign sends real emails and needs the admin token.");
+    if (campaign.mode === "live" && !isOwnerRequest(req)) {
+      return fail(401, "OWNER_REQUIRED", "Starting a live campaign sends real email. Connect Gmail in this browser (as the allowed account) first.");
     }
     const n = (v: unknown) => (v === undefined || v === null || v === "" ? undefined : Number(v));
     const started = await startCampaign(deps, campaignId, {

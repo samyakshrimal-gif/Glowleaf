@@ -24,8 +24,17 @@ function newMessageId(deps: Deps) {
   return `<${randomUUID()}@${deps.settings.messageIdDomain}>`;
 }
 
-function transportFor(mode: CampaignMode) {
-  return mode === "demo" ? ("simulated" as const) : ("resend" as const);
+function transportFor(deps: Deps, mode: CampaignMode) {
+  return mode === "demo" ? ("simulated" as const) : (deps.settings.liveTransport ?? "resend");
+}
+
+/** Why live email can't be used right now, or null when it can. */
+export async function liveEmailProblem(deps: Deps): Promise<string | null> {
+  if (deps.settings.liveTransport === "gmail") {
+    return (await deps.repo.getGmailAccount()) ? null : "Gmail isn't connected yet. Click “Connect Gmail” and sign in with the allowed Google account.";
+  }
+  if (deps.settings.liveTransport === "resend") return null;
+  return "Live email isn't configured on this deployment (set up Google sign-in for Gmail). Use demo mode.";
 }
 
 function event(inv: Invitation, type: string, to: Invitation["state"] | null, detail: Record<string, unknown> = {}): NewEvent {
@@ -46,7 +55,7 @@ function creatorEmail(deps: Deps, campaign: Campaign, inv: Invitation, kind: Ema
     message_id: messageId,
     in_reply_to: inReplyTo ?? thread[thread.length - 1] ?? null,
     reference_ids: [...thread, ...(inReplyTo && !thread.includes(inReplyTo) ? [inReplyTo] : [])].slice(-20),
-    transport: transportFor(campaign.mode),
+    transport: transportFor(deps, campaign.mode),
     idempotency_key: ONCE_PER_INVITATION.includes(kind) ? `${inv.id}:${kind}` : `${inv.id}:${kind}:${keySuffix}`,
   };
 }
@@ -77,8 +86,9 @@ export async function uploadCampaign(deps: Deps, input: { fileName: string; byte
   if (!result.ok) {
     throw new ServiceError(422, "INVALID_WORKBOOK", `The workbook has ${result.errors.length} problem(s). Nothing was sent to creators.`, validation);
   }
-  if (input.mode === "live" && !deps.settings.resendConfigured) {
-    throw new ServiceError(409, "EMAIL_NOT_CONFIGURED", "Live mode needs Resend (RESEND_API_KEY and EMAIL_FROM). Use demo mode, or configure email first.");
+  if (input.mode === "live") {
+    const problem = await liveEmailProblem(deps);
+    if (problem) throw new ServiceError(409, "EMAIL_NOT_CONFIGURED", problem);
   }
   if (input.mode === "demo" && !deps.settings.demoMode) {
     throw new ServiceError(409, "DEMO_DISABLED", "Demo mode is disabled on this deployment (DEMO_MODE=false).");
@@ -129,7 +139,10 @@ export async function startCampaign(deps: Deps, campaignId: string, opts: { remi
   const campaign = await deps.repo.getCampaign(campaignId);
   if (!campaign) throw new ServiceError(404, "NOT_FOUND", "Campaign not found.");
   if (campaign.status !== "VALIDATED") throw new ServiceError(409, "ALREADY_STARTED", `Campaign is already ${campaign.status}.`);
-  if (campaign.mode === "live" && !deps.settings.resendConfigured) throw new ServiceError(409, "EMAIL_NOT_CONFIGURED", "Resend is not configured; a live campaign cannot start.");
+  if (campaign.mode === "live") {
+    const problem = await liveEmailProblem(deps);
+    if (problem) throw new ServiceError(409, "EMAIL_NOT_CONFIGURED", problem);
+  }
 
   const patch: Partial<Campaign> = { status: "RUNNING", started_at: iso(deps.now()) };
   // Accelerated timing is a demo/testing aid only.
@@ -278,7 +291,7 @@ export async function checkCompletion(deps: Deps, campaignId: string) {
       message_id: newMessageId(deps),
       in_reply_to: null,
       reference_ids: [],
-      transport: transportFor(campaign.mode),
+      transport: transportFor(deps, campaign.mode),
       idempotency_key: `${campaignId}:SUMMARY:${manager}`,
     });
   }
@@ -458,7 +471,7 @@ function buildReplyTransition(
       message_id: newMessageId(deps),
       in_reply_to: null,
       reference_ids: [],
-      transport: transportFor(campaign.mode),
+      transport: transportFor(deps, campaign.mode),
       idempotency_key: `${inv.id}:ESCALATION`,
     });
   }

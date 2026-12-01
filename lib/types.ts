@@ -136,7 +136,7 @@ export const EMAIL_KINDS = [
 ] as const;
 export type EmailKind = (typeof EMAIL_KINDS)[number];
 
-export type EmailTransport = "simulated" | "resend";
+export type EmailTransport = "simulated" | "resend" | "gmail";
 export type EmailStatus = "queued" | "sending" | "sent" | "simulated" | "failed" | "dead" | "suppressed";
 
 export interface EmailMessage {
@@ -171,7 +171,7 @@ export type InboundStatus = "received" | "processed" | "unmatched" | "ignored" |
 export interface InboundEmail {
   id: string;
   dedupe_key: string;
-  provider: "resend" | "generic" | "simulated";
+  provider: "resend" | "generic" | "simulated" | "gmail";
   provider_message_id: string | null;
   from_email: string;
   subject: string;
@@ -243,4 +243,16 @@ export interface Classification {
   relevant_quote: string;
   source: "gemini" | "heuristic";
   ai_error: string | null;
+}
+
+/** The single connected Gmail account (tokens stored encrypted). */
+export interface GmailAccount {
+  email: string;
+  refresh_token_enc: string;
+  access_token_enc: string | null;
+  access_expires_at: string | null;
+  scopes: string;
+  connected_at: string;
+  last_polled_at: string | null;
+  last_error: string | null;
 }

@@ -65,7 +65,7 @@ export function makeEnv(overrides: Partial<Deps["settings"]> = {}): TestEnv {
   const ai: TestEnv["ai"] = { next: null, calls: 0, throwNext: false };
   const deps: Deps = {
     repo,
-    senders: { simulated: sender, resend: sender },
+    senders: { simulated: sender, resend: sender, gmail: sender },
     classify: async (inv: Invitation, reply: string, subject: string) => {
       ai.calls++;
       if (ai.throwNext) { ai.throwNext = false; throw new Error("boom"); }
@@ -80,7 +80,7 @@ export function makeEnv(overrides: Partial<Deps["settings"]> = {}): TestEnv {
       confidenceThreshold: 0.6,
       maxRounds: 6,
       messageIdDomain: "test.local",
-      resendConfigured: true,
+      liveTransport: "resend",
       demoMode: true,
       ...overrides,
     },

@@ -1,6 +1,7 @@
 import { config } from "@/lib/config";
 import { fail, handleError, ok, safeEqual } from "@/lib/http";
 import { defaultDeps } from "@/lib/services/default-deps";
+import { pollGmailReplies } from "@/lib/services/gmail-inbound";
 import { runDueWork } from "@/lib/services/workflow";
 
 export const runtime = "nodejs";
@@ -17,9 +18,11 @@ async function tick(req: Request) {
   const auth = req.headers.get("authorization") ?? "";
   if (!safeEqual(auth, `Bearer ${secret}`)) return fail(401, "UNAUTHORIZED", "Invalid scheduler credentials.");
   try {
-    const result = await runDueWork(defaultDeps());
-    console.log(JSON.stringify({ app: "glowleaf", stage: "tick", ...result }));
-    return ok(result);
+    const deps = defaultDeps();
+    const gmail = await pollGmailReplies(deps, { force: true });
+    const result = await runDueWork(deps);
+    console.log(JSON.stringify({ app: "glowleaf", stage: "tick", ...result, gmail }));
+    return ok({ ...result, gmail });
   } catch (err) {
     return handleError(err);
   }

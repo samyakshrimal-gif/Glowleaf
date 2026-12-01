@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { Campaign, EmailMessage, Escalation, InboundEmail, Invitation, NegotiationEvent } from "../types";
+import type { Campaign, EmailMessage, Escalation, GmailAccount, InboundEmail, Invitation, NegotiationEvent } from "../types";
 import { isTerminal } from "../types";
 import type { NewCampaignInput, NewInbound, Repo, Transition } from "./types";
 
@@ -20,6 +20,7 @@ export class MemoryRepo implements Repo {
   events: NegotiationEvent[] = [];
   escalations: Escalation[] = [];
   suppressions = new Set<string>();
+  gmail: GmailAccount | null = null;
 
   async createCampaign(input: NewCampaignInput): Promise<Campaign> {
     const id = randomUUID();
@@ -206,5 +207,21 @@ export class MemoryRepo implements Repo {
 
   async isSuppressed(email: string) {
     return this.suppressions.has(email.toLowerCase());
+  }
+
+  async hasInbound(dedupeKey: string) {
+    return [...this.inbound.values()].some((x) => x.dedupe_key === dedupeKey);
+  }
+
+  async getGmailAccount() {
+    return this.gmail ? clone(this.gmail) : null;
+  }
+
+  async saveGmailAccount(account: GmailAccount) {
+    this.gmail = clone(account);
+  }
+
+  async updateGmailAccount(patch: Partial<GmailAccount>) {
+    if (this.gmail) Object.assign(this.gmail, patch);
   }
 }

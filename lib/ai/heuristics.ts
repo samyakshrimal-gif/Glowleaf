@@ -55,16 +55,31 @@ export function extractAmounts(text: string): Amount[] {
     const money = !nonMoney && (Boolean(currency) || Boolean(suffix) || value >= 1000);
     out.push({ value: Math.round(value * 100) / 100, raw: raw.trim(), index: m.index, money });
   }
+  // Number words: "twenty thousand", "fifteen k", "one and a half lakh" is out of scope; "two lakh" is in.
+  const wre = new RegExp(`\\b(${Object.keys(WORD_NUM).join("|")})(?:[ -](${UNITS.join("|")}))?\\s+(thousand|k|lakhs?|lacs?)\\b`, "gi");
+  while ((m = wre.exec(text))) {
+    const base = WORD_NUM[m[1].toLowerCase()] + (m[2] ? WORD_NUM[m[2].toLowerCase()] : 0);
+    const mult = /^(thousand|k)$/i.test(m[3]) ? 1000 : 100000;
+    out.push({ value: base * mult, raw: m[0], index: m.index, money: true });
+  }
   return out;
 }
 
+const UNITS = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+const WORD_NUM: Record<string, number> = {
+  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
+  eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19,
+  twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90,
+};
+
 const RE = {
   optOut: /\b(unsubscribe|remove me|take me off|stop (emailing|contacting|messaging|sending)|do not (contact|email|message|reach)|don'?t (contact|email|message|reach out)|no (more|further) (emails?|messages|contact)|never (contact|email)|opt(ing)? out)\b/i,
-  exclusivity: /\b(exclusiv\w*|non-?compete|no other (skincare |beauty )?brands?|not work with (any )?(other|competing) brands?|category lock)\b/i,
+  exclusivity: /\b(exclusiv\w*|non-?compete|no (other|competing|rival) (\w+ ){0,2}(brands?|products?|companies)|(not|won'?t|cannot|can'?t|don'?t|do not|never|shouldn'?t)( have to| need to| be able to)? (promote|feature|post (about|for)|work with|collaborate with) (any )?(other|competing|rival|similar) (\w+ ){0,2}(brands?|products?)|competitors?|competing (\w+ )?brands?|category lock|lock-?in period)\b/i,
   paidAds: /\b(paid (ads?|advert\w*|media|promotion|partnership ads?|usage)|usage rights?|ad rights?|advertising rights?|whitelist\w*|boost(ing|ed)? (the |my )?(post|reel|content|video)|(reuse|re-use|repurpose|use) (the |my )?(content|video|reel|post)s? (in|for) (your )?(ads?|advert\w*|campaigns?|marketing)|(in|for) (paid )?ads|licen[cs]\w* (fee|rights?)|spark ads?|dark posts?)\b/i,
   decline: /\b(not interested|no,? thank(s| you)|no thanks|i('ll| will)? (have to )?(pass|decline)|declin\w+|not (be )?able to|unable to|can'?t (take|do|commit|participate|make)|cannot (take|do|commit|participate|make)|won'?t be (able|doing)|not available|not for me|have to say no|does(n'?t| not) work|won'?t work|will not work|too low|not enough|can'?t accept|cannot accept|can'?t go (that|this|so) low|i('m| am) out|not this time|regret(fully)?)\b/i,
   accept: /\b(yes|yeah|yep|yup|sure|absolutely|definitely|deal|agreed|i agree|accept(ed)?|i('m| am) in|count me in|happy to (collaborate|do|work|go ahead|proceed|confirm|accept)|sounds (good|great|perfect)|works for me|that works|let'?s (do it|go ahead|proceed)|go ahead|confirm(ed)?|okay|ok|done|perfect|great,? (let'?s|i'?ll))\b/i,
   negatedAccept: /\b(not|n'?t|never)\s+(\w+\s+){0,2}(accept|agree|confirm|interested|okay|ok|fine|work)\b/i,
+  conditional: /\b(but|however|provided( that)?|as long as|on (the )?condition|only if|if you|subject to|in exchange|in return|although|though|except)\b/i,
   question: /\?|\b(can you|could you|share (more )?details|more info|tell me more|what (is|are|would)|how (much|many|long)|let me (think|check|get back)|maybe|depends|not sure|will (let you know|revert|get back)|thinking about)\b/i,
   feeAsk: /\b(my (usual |standard |normal )?(rate|fee|charge|price)|i charge|i'd need|i would need|i need|can you (do|make it|pay|go)|how about|would you (do|consider|pay)|counter|quote|budget|rate is|fee is|charges? (are|is)|expect(ing)?|looking for|for (₹|rs|inr)|at (₹|rs|inr))\b/i,
   otherTerms: /\b(travel|accommodation|flight|hotel|advance payment|upfront|50% advance|gst extra|plus gst|\+ ?gst|product cost|free products?|gifting|hamper|raw footage|ownership|perpetual|in perpetuity|credit (period|terms)|net ?\d+ days?|cancellation fee|kill fee)\b/i,
@@ -130,6 +145,9 @@ export function heuristicClassify(rawReply: string, subject = "", currentOffer: 
     intent = "COUNTEROFFER"; acceptance = "NOT_ACCEPTED"; confidence = 0.75; explanation = `Creator asked for a fee of ${requested}.`;
   } else if (declines && !accepts) {
     intent = "DECLINE"; acceptance = "NOT_ACCEPTED"; confidence = 0.8; explanation = "Creator declined.";
+  } else if (accepts && !declines && RE.conditional.test(text) && requested === null) {
+    // A conditional "yes, but …" is never read as acceptance without the AI: ask for clarification instead.
+    intent = "UNCLEAR"; acceptance = "UNCLEAR"; confidence = 0.45; explanation = "Conditional acceptance; needs clarification.";
   } else if (accepts && !declines && !(questiony && !/\b(yes|deal|agreed|accept|confirm)/i.test(text))) {
     if (requested !== null) {
       intent = "ACCEPT"; acceptance = "ACCEPTED"; acceptedFee = requested; confidence = 0.65; explanation = `Creator said yes and named ${requested}.`;

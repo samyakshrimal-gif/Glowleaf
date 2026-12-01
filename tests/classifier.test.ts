@@ -60,3 +60,27 @@ describe("inbound webhook signatures", () => {
     await expect(parseInboundRequest(body.replace("Yes", "No"), headers, secret, undefined)).rejects.toMatchObject({ status: 401 });
   });
 });
+
+describe("fallback reader is conservative", () => {
+  it.each([
+    "Happy to do it but I usually ask that no other serum brands are featured on my page for a month.",
+    "Sure, as long as I don't have to promote any other competing skincare brands.",
+    "Yes, but I won't work with competitors for 60 days after.",
+  ])("exclusivity phrasing is caught: %s", (text) => {
+    expect(h(text).exclusivity_requested).toBe(true);
+  });
+
+  it("a conditional yes without a fee is unclear, never an acceptance", () => {
+    const c = h("Sure, happy to do it, provided the shoot is in Mumbai.");
+    expect(c.acceptance_status).not.toBe("ACCEPTED");
+  });
+});
+
+describe("number words", () => {
+  it("reads 'twenty thousand' and 'twelve k' as fees", () => {
+    expect(extractAmounts("my rate is twenty thousand rupees").map((a) => a.value)).toContain(20000);
+    expect(extractAmounts("twelve k works").map((a) => a.value)).toContain(12000);
+    expect(extractAmounts("twenty-five thousand").map((a) => a.value)).toContain(25000);
+    expect(h("Honestly my rate for this is twenty thousand rupees.").requested_fee).toBe(20000);
+  });
+});

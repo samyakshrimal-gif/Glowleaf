@@ -1,4 +1,4 @@
--- Reliable scheduler: Supabase pg_cron calls the app's tick endpoint every 2 minutes.
+-- Reliable scheduler: Supabase pg_cron calls the app tick endpoint every minute (about every 2 min effective).
 -- The key is generated inside Postgres and never leaves the server side (app reads it with the service role).
 
 create extension if not exists pgcrypto;
@@ -21,7 +21,7 @@ on conflict (name) do nothing;
 select cron.unschedule(jobid) from cron.job where jobname = 'glowleaf-tick';
 select cron.schedule(
   'glowleaf-tick',
-  '*/2 * * * *',
+  '* * * * *', -- every minute: pg_net's reused HTTP/2 connection to Vercel fails every other call, so this yields a run about every 2 min
   $job$
   select net.http_post(
     url := 'https://glowleaf-creator-agent.vercel.app/api/jobs/tick',

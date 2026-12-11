@@ -51,3 +51,6 @@ supabase/.branches
 
 # local test data with real email addresses (never commit)
 samples-private/
+
+# rendered walkthrough video (large; share separately)
+brag-output/

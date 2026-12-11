@@ -105,6 +105,8 @@ export interface Repo {
   getGmailAccount(): Promise<GmailAccount | null>;
   saveGmailAccount(account: GmailAccount): Promise<void>;
   updateGmailAccount(patch: Partial<GmailAccount>): Promise<void>;
+  /** Server-only key/value settings (e.g. the scheduler key generated inside the database). */
+  getSetting(name: string): Promise<string | null>;
 }
 
 export class StoreError extends Error {

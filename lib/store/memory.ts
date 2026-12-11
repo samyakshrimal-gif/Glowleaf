@@ -21,6 +21,7 @@ export class MemoryRepo implements Repo {
   escalations: Escalation[] = [];
   suppressions = new Set<string>();
   gmail: GmailAccount | null = null;
+  settings = new Map<string, string>();
 
   async createCampaign(input: NewCampaignInput): Promise<Campaign> {
     const id = randomUUID();
@@ -223,5 +224,9 @@ export class MemoryRepo implements Repo {
 
   async updateGmailAccount(patch: Partial<GmailAccount>) {
     if (this.gmail) Object.assign(this.gmail, patch);
+  }
+
+  async getSetting(name: string) {
+    return this.settings.get(name) ?? null;
   }
 }

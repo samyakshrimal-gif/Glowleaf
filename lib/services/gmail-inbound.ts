@@ -21,11 +21,13 @@ export async function pollGmailReplies(deps: Deps, opts: { force?: boolean } = {
   const acct = await deps.repo.getGmailAccount();
   if (!acct) return result;
   if (!opts.force && acct.last_polled_at && Date.now() - Date.parse(acct.last_polled_at) < MIN_GAP_MS) return result;
+  const previous = acct.last_polled_at ? Date.parse(acct.last_polled_at) : Date.now() - 3 * 86400000;
+  const since = Math.floor((Math.max(previous, Date.now() - 3 * 86400000) - 15 * 60000) / 1000);
   await deps.repo.updateGmailAccount({ last_polled_at: new Date().toISOString() });
 
   try {
     const { token, email: me } = await getAccessToken(deps.repo);
-    const ids = await listRecentInbox(token);
+    const ids = await listRecentInbox(token, `in:inbox -from:me after:${since}`);
     for (const id of ids) {
       result.checked++;
       if (await deps.repo.hasInbound(`gmail:${id}`)) continue;

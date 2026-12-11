@@ -257,4 +257,13 @@ export class SupabaseRepo implements Repo {
     const { error } = await this.db.from("gl_gmail_account").update(patch).eq("id", "default");
     if (error) fail(error, "update the Gmail connection");
   }
+
+  async getSetting(name: string) {
+    const { data, error } = await this.db.from("gl_settings").select("value").eq("name", name).maybeSingle();
+    if (error) {
+      if (error.code === "42P01" || error.code === "PGRST205") return null; // table not created yet
+      fail(error, "read a setting");
+    }
+    return (data?.value as string | undefined) ?? null;
+  }
 }

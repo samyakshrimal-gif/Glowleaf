@@ -4,6 +4,8 @@ import { GmailPanel, type GmailState } from "@/components/gmail-panel";
 import { PageHeader } from "@/components/ui";
 import { UploadForm } from "@/components/upload-form";
 import { config } from "@/lib/config";
+import type { GmailAccount } from "@/lib/types";
+import { checkGmail } from "@/lib/google/gmail";
 import { googleConfigured } from "@/lib/google/oauth";
 import { OWNER_COOKIE, ownerFromCookieValue } from "@/lib/google/owner";
 import { defaultDeps } from "@/lib/services/default-deps";
@@ -16,13 +18,16 @@ export default async function NewCampaign({ searchParams }: PageProps<"/campaign
   const sp = await searchParams;
   const deps = defaultDeps();
   const configured = googleConfigured();
-  let account = null;
+  let account: GmailAccount | null = null;
   try {
     account = configured ? await deps.repo.getGmailAccount() : null;
   } catch {
     account = null;
   }
   const isOwner = Boolean(ownerFromCookieValue((await cookies()).get(OWNER_COOKIE)?.value));
+  // Verify the connection with Google on every load, so "Connected" is never a stale claim.
+  const live = configured && account ? await checkGmail(deps.repo) : null;
+  if (live && account) account = (await deps.repo.getGmailAccount().catch(() => account)) ?? account;
   const gmail: GmailState = {
     configured,
     connectedEmail: account?.email ?? null,
@@ -30,8 +35,10 @@ export default async function NewCampaign({ searchParams }: PageProps<"/campaign
     isOwner,
     lastError: account?.last_error ?? null,
     lastPolledAt: account?.last_polled_at ?? null,
+    live: live ? (live.ok ? { ok: true, email: live.email } : { ok: false, error: live.error }) : null,
   };
-  const problem = await liveEmailProblem(deps).catch(() => "Live email status is unavailable.");
+  let problem = await liveEmailProblem(deps).catch(() => "Live email status is unavailable.");
+  if (!problem && live && !live.ok) problem = `Gmail isn't working right now: ${live.error}`;
   const liveNote = problem
     ? problem
     : deps.settings.liveTransport === "gmail" && !isOwner

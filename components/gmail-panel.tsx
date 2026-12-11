@@ -7,6 +7,8 @@ export interface GmailState {
   isOwner: boolean;
   lastError: string | null;
   lastPolledAt: string | null;
+  /** Result of a live call to Gmail made while rendering this page. */
+  live: { ok: true; email: string } | { ok: false; error: string } | null;
 }
 
 /** Status of the Gmail (Google sign-in) connection used for live campaigns. */
@@ -19,7 +21,11 @@ export function GmailPanel({ state, flash }: { state: GmailState; flash: { statu
         {!state.configured ? (
           <StatusBadge label="Not set up" dot="#c4c4bf" tone="muted" />
         ) : connected ? (
-          <StatusBadge label={state.lastError ? "Needs attention" : "Connected"} dot={state.lastError ? "var(--coral)" : "var(--forest)"} tone={state.lastError ? "coral" : "forest"} />
+          state.live && !state.live.ok ? (
+            <StatusBadge label="Not working" dot="var(--coral)" tone="coral" />
+          ) : (
+            <StatusBadge label={state.live?.ok ? "Verified · working" : "Connected"} dot="var(--forest)" tone="forest" />
+          )
         ) : (
           <StatusBadge label="Not connected" dot="var(--gold)" tone="gold" />
         )}
@@ -41,7 +47,17 @@ export function GmailPanel({ state, flash }: { state: GmailState; flash: { statu
               <>Sign in with <span className="font-semibold text-forest">{state.allowedEmail}</span> to send outreach from that Gmail and read creators&apos; replies.</>
             )}
           </p>
-          {state.lastError ? <p className="font-mono text-[11px] text-red">{state.lastError}</p> : null}
+          {state.live && !state.live.ok ? (
+            <Notice tone="error" title="Gmail can't send right now">
+              {state.live.error} Click “Reconnect Gmail” below and sign in again.
+            </Notice>
+          ) : null}
+          {state.live?.ok ? (
+            <p className="font-mono text-[10px] uppercase tracking-wide text-leaf-strong">Checked with Google just now: sending and inbox access OK.</p>
+          ) : null}
+          {state.lastPolledAt ? (
+            <p className="font-mono text-[10px] uppercase tracking-wide text-muted">Inbox last checked for replies: {new Date(state.lastPolledAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} IST</p>
+          ) : null}
           {connected && !state.isOwner ? (
             <p className="font-mono text-[10px] uppercase tracking-wide text-amber">Live campaigns can only be started from a browser that signed in as {state.allowedEmail}.</p>
           ) : null}

@@ -151,3 +151,15 @@ export function getMessage(token: string, id: string, format: "metadata" | "full
   const qs = format === "metadata" ? "?format=metadata&metadataHeaders=From&metadataHeaders=Subject" : "?format=full";
   return gmailFetch<GmailMessage>(token, `/messages/${encodeURIComponent(id)}${qs}`);
 }
+
+/** Live check used by the UI: can we get a token and read the mailbox profile right now? */
+export async function checkGmail(repo: Repo): Promise<{ ok: true; email: string; messagesTotal: number } | { ok: false; error: string }> {
+  try {
+    const { token } = await getAccessToken(repo);
+    const p = await gmailFetch<{ emailAddress: string; messagesTotal: number }>(token, "/profile");
+    return { ok: true, email: p.emailAddress, messagesTotal: p.messagesTotal };
+  } catch (err) {
+    const msg = err instanceof GmailError ? err.message : (err as Error)?.message ?? "Gmail check failed";
+    return { ok: false, error: msg };
+  }
+}

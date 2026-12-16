@@ -9,6 +9,8 @@ export interface GmailState {
   lastPolledAt: string | null;
   /** Result of a live call to Gmail made while rendering this page. */
   live: { ok: true; email: string } | { ok: false; error: string } | null;
+  /** Live campaigns open to every visitor (PUBLIC_LIVE_MODE). */
+  publicLive?: boolean;
 }
 
 /** Status of the Gmail (Google sign-in) connection used for live campaigns. */
@@ -58,7 +60,7 @@ export function GmailPanel({ state, flash }: { state: GmailState; flash: { statu
           {state.lastPolledAt ? (
             <p className="font-mono text-[10px] uppercase tracking-wide text-muted">Inbox last checked for replies: {new Date(state.lastPolledAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} IST</p>
           ) : null}
-          {connected && !state.isOwner ? (
+          {connected && !state.isOwner && !state.publicLive ? (
             <p className="font-mono text-[10px] uppercase tracking-wide text-amber">Live campaigns can only be started from a browser that signed in as {state.allowedEmail}.</p>
           ) : null}
           <a href="/api/auth/google/start" className={`btn ${connected && state.isOwner && !state.lastError ? "btn-secondary" : "btn-primary"}`}>

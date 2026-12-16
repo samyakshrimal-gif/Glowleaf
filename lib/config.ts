@@ -62,6 +62,10 @@ export const config = {
   maxNegotiationRounds: () => num("MAX_NEGOTIATION_ROUNDS", 6, 2, 50),
 
   cronSecret: () => read("CRON_SECRET"),
+  /** When true, any visitor may run LIVE campaigns (no Google sign-in in their browser), within the caps below. */
+  publicLiveMode: () => bool("PUBLIC_LIVE_MODE", false),
+  liveMaxInvitations: () => num("LIVE_MAX_INVITATIONS", 25, 1, 500),
+  liveDailyEmailLimit: () => num("LIVE_DAILY_EMAIL_LIMIT", 150, 1, 2000),
   /** Optional. When set, starting a LIVE campaign requires this token. Demo use stays open. */
   adminToken: () => read("ADMIN_TOKEN"),
   appBaseUrl: () =>
@@ -83,6 +87,7 @@ export function configStatus() {
     google: Boolean(config.googleClientId() && config.googleClientSecret() && config.googleAllowedEmail()),
     inboundWebhook: Boolean(config.inboundWebhookSecret()),
     demoMode: config.demoMode(),
+    publicLiveMode: config.publicLiveMode(),
     reminderDelayMinutes: config.reminderDelayMinutes(),
     finalResponseWindowMinutes: config.finalResponseWindowMinutes(),
     cronSecret: Boolean(config.cronSecret()),

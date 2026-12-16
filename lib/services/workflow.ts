@@ -89,6 +89,10 @@ export async function uploadCampaign(deps: Deps, input: { fileName: string; byte
   if (input.mode === "live") {
     const problem = await liveEmailProblem(deps);
     if (problem) throw new ServiceError(409, "EMAIL_NOT_CONFIGURED", problem);
+    const max = deps.settings.liveMaxInvitations ?? 25;
+    if (result.invitations.length > max) {
+      throw new ServiceError(422, "LIVE_LIMIT_EXCEEDED", `Live campaigns are limited to ${max} invitations per upload (this file has ${result.invitations.length}). Split the roster, or use demo mode.`);
+    }
   }
   if (input.mode === "demo" && !deps.settings.demoMode) {
     throw new ServiceError(409, "DEMO_DISABLED", "Demo mode is disabled on this deployment (DEMO_MODE=false).");
@@ -142,6 +146,11 @@ export async function startCampaign(deps: Deps, campaignId: string, opts: { remi
   if (campaign.mode === "live") {
     const problem = await liveEmailProblem(deps);
     if (problem) throw new ServiceError(409, "EMAIL_NOT_CONFIGURED", problem);
+    const limit = deps.settings.liveDailyEmailLimit ?? 150;
+    const sentToday = await deps.repo.countLiveEmailsSince(iso(new Date(deps.now().getTime() - 86400000)));
+    if (sentToday + campaign.invitation_count > limit) {
+      throw new ServiceError(429, "LIVE_DAILY_LIMIT", `The daily live-email limit (${limit}) would be exceeded (${sentToday} sent in the last 24 hours). Try again later or use demo mode.`);
+    }
   }
 
   const patch: Partial<Campaign> = { status: "RUNNING", started_at: iso(deps.now()) };

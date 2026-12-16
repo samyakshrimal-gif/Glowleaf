@@ -229,4 +229,8 @@ export class MemoryRepo implements Repo {
   async getSetting(name: string) {
     return this.settings.get(name) ?? null;
   }
+
+  async countLiveEmailsSince(since: string) {
+    return [...this.emails.values()].filter((e) => e.transport !== "simulated" && e.created_at >= since).length;
+  }
 }

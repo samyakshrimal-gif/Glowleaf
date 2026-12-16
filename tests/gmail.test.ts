@@ -130,3 +130,15 @@ describe("Gmail as the live channel", () => {
     expect((await pollGmailReplies(env.deps, { force: true })).checked).toBe(0);
   });
 });
+
+describe("live safety limits", () => {
+  it("rejects a live upload above the per-upload cap and a start above the daily cap", async () => {
+    const env = makeEnv({ liveTransport: "gmail", liveMaxInvitations: 3, liveDailyEmailLimit: 4 });
+    await env.repo.saveGmailAccount(account);
+    await expect(uploadCampaign(env.deps, { fileName: "r.xlsx", bytes: await standardWorkbook(4), mode: "live" })).rejects.toMatchObject({ status: 422, code: "LIVE_LIMIT_EXCEEDED" });
+    const a = await uploadCampaign(env.deps, { fileName: "a.xlsx", bytes: await standardWorkbook(3), mode: "live" });
+    await startCampaign(env.deps, a.campaign!.id); // 3 live emails today
+    const b = await uploadCampaign(env.deps, { fileName: "b.xlsx", bytes: await standardWorkbook(2), mode: "live" });
+    await expect(startCampaign(env.deps, b.campaign!.id)).rejects.toMatchObject({ status: 429, code: "LIVE_DAILY_LIMIT" });
+  });
+});

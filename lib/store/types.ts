@@ -107,6 +107,8 @@ export interface Repo {
   updateGmailAccount(patch: Partial<GmailAccount>): Promise<void>;
   /** Server-only key/value settings (e.g. the scheduler key generated inside the database). */
   getSetting(name: string): Promise<string | null>;
+  /** Real (non-simulated) emails queued since the given time — for the daily live cap. */
+  countLiveEmailsSince(since: string): Promise<number>;
 }
 
 export class StoreError extends Error {

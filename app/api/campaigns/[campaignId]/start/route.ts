@@ -1,3 +1,4 @@
+import { config } from "@/lib/config";
 import { isOwnerRequest } from "@/lib/google/owner";
 import { fail, handleError, ok, rateLimit } from "@/lib/http";
 import { defaultDeps } from "@/lib/services/default-deps";
@@ -27,7 +28,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/campaigns/[camp
     const deps = defaultDeps();
     const campaign = await deps.repo.getCampaign(campaignId);
     if (!campaign) return fail(404, "NOT_FOUND", "Campaign not found.");
-    if (campaign.mode === "live" && !isOwnerRequest(req)) {
+    if (campaign.mode === "live" && !isOwnerRequest(req) && !config.publicLiveMode()) {
       return fail(401, "OWNER_REQUIRED", "Starting a live campaign sends real email. Connect Gmail in this browser (as the allowed account) first.");
     }
     const n = (v: unknown) => (v === undefined || v === null || v === "" ? undefined : Number(v));

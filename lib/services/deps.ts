@@ -17,5 +17,8 @@ export interface Deps {
     /** Live email channel: Gmail when Google sign-in is configured, else Resend, else none. */
     liveTransport: "gmail" | "resend" | null;
     demoMode: boolean;
+    /** Safety caps for live campaigns. */
+    liveMaxInvitations?: number;
+    liveDailyEmailLimit?: number;
   };
 }

@@ -36,12 +36,13 @@ export default async function NewCampaign({ searchParams }: PageProps<"/campaign
     lastError: account?.last_error ?? null,
     lastPolledAt: account?.last_polled_at ?? null,
     live: live ? (live.ok ? { ok: true, email: live.email } : { ok: false, error: live.error }) : null,
+    publicLive: config.publicLiveMode(),
   };
   let problem = await liveEmailProblem(deps).catch(() => "Live email status is unavailable.");
   if (!problem && live && !live.ok) problem = `Gmail isn't working right now: ${live.error}`;
   const liveNote = problem
     ? problem
-    : deps.settings.liveTransport === "gmail" && !isOwner
+    : deps.settings.liveTransport === "gmail" && !isOwner && !config.publicLiveMode()
       ? `Sign in with Google as ${gmail.allowedEmail} in this browser to send live emails.`
       : null;
   const flashStatus = typeof sp.gmail === "string" ? sp.gmail : null;
@@ -53,7 +54,7 @@ export default async function NewCampaign({ searchParams }: PageProps<"/campaign
       <UploadForm
         live={{
           available: !liveNote,
-          note: liveNote ?? (deps.settings.liveTransport === "gmail" ? `Real emails from ${gmail.connectedEmail}; replies are read from that inbox.` : "Real emails via Resend; replies arrive through the inbound webhook."),
+          note: liveNote ?? (deps.settings.liveTransport === "gmail" ? `Real emails from ${gmail.connectedEmail}; replies are read from that inbox. Up to ${config.liveMaxInvitations()} invitations per upload.` : "Real emails via Resend; replies arrive through the inbound webhook."),
         }}
         demoEnabled={config.demoMode()}
         defaults={{ reminder: config.reminderDelayMinutes(), final: config.finalResponseWindowMinutes() }}

@@ -266,4 +266,10 @@ export class SupabaseRepo implements Repo {
     }
     return (data?.value as string | undefined) ?? null;
   }
+
+  async countLiveEmailsSince(since: string) {
+    const { count, error } = await this.db.from("gl_email_messages").select("id", { count: "exact", head: true }).neq("transport", "simulated").gte("created_at", since);
+    if (error) fail(error, "count live emails");
+    return count ?? 0;
+  }
 }

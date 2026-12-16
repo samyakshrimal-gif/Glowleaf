@@ -22,6 +22,8 @@ export function defaultDeps(): Deps {
       messageIdDomain: domain,
       liveTransport: googleConfigured() ? "gmail" : resendConfigured() ? "resend" : null,
       demoMode: config.demoMode(),
+      liveMaxInvitations: config.liveMaxInvitations(),
+      liveDailyEmailLimit: config.liveDailyEmailLimit(),
     },
   };
 }
